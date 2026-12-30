@@ -1,0 +1,11 @@
+node_modules/
+vendor/
+.expo/
+dist/
+*.log
+.env
+.env.local
+.DS_Store
+*.sqlite
+mobile/android/
+mobile/ios/
