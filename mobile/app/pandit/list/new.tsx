@@ -15,10 +15,11 @@ type Template = Kit & { puja: Puja };
 
 /** Step 1: pick a puja. Step 2: adjust the samagri. Step 3 is the share page. */
 export default function NewList() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, copy } = useLocalSearchParams<{ id?: string; copy?: string }>();
   const { t, n } = useT();
   const q = useGet<Template[]>('/pandit/templates', { priv: true, stale: 60_000 });
-  const old = useGet<OwnList>(id ? `/pandit/lists/${id}` : null, { priv: true }).data;
+  const source = useGet<OwnList>(id || copy ? `/pandit/lists/${id ?? copy}` : null, { priv: true });
+  const old = source.data;
   const [lines, setLines] = useState<Line[] | null>(null);
   const [puja, setPuja] = useState<Puja | null>(null);
   const [title, setTitle] = useState('');
@@ -30,9 +31,10 @@ export default function NewList() {
   const qc = useQueryClient();
   useEffect(() => {
     if (!old || lines) return;
-    setLines(old.items); setPuja(old.puja); setTitle(old.title); setNote(old.note ?? '');
-    if (old.puja_at) { setDay(dateKey(old.puja_at)); setTime(new Date(new Date(old.puja_at).getTime() + 330 * 60000).toISOString().slice(11, 16)); }
-  }, [old, lines]);
+    setLines(old.items); setPuja(old.puja); setTitle(copy && old.puja ? n(old.puja) : old.title); setNote(old.note ?? '');
+    // A copy is for someone else, so the old date does not come along.
+    if (old.puja_at && !copy) { setDay(dateKey(old.puja_at)); setTime(new Date(new Date(old.puja_at).getTime() + 330 * 60000).toISOString().slice(11, 16)); }
+  }, [old, lines, copy, n]);
   const pick = (k: Template) => { setLines(k.items.map((l) => ({ ...l, qty: l.optional ? 0 : l.qty }))); setPuja(k.puja); setTitle(k.mine ? n(k) : n(k.puja)); };
   const save = () => run(async () => {
     const body = { title: title.trim(), note, puja: puja?.slug, puja_at: day ? istIso(day, time ?? '09:00') : null, items: payload(lines!), save_template: keep };
@@ -40,6 +42,7 @@ export default function NewList() {
     await qc.invalidateQueries();
     router.replace(`/pandit/list/${l.id}`);
   });
+  if (!lines && (id || copy)) return <Screen title={t('Samagri list', 'सामग्री सूची')}><Load q={source}>{() => null}</Load></Screen>;
   if (!lines) {
     return (
       <Screen title={t('Which puja?', 'कौन सी पूजा?')}>

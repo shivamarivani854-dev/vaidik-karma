@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { money, slot, when, day } from '@/lib/format';
+import { day, mid, money, slot, when } from '@/lib/format';
 import { useT } from '@/lib/hooks';
 import type { Order, OrderCard } from '@/lib/types';
 import { Art } from '@/ui/art';
@@ -32,7 +32,7 @@ export function OrderRow({ o }: { o: OrderCard }) {
         <View className="flex-row gap-1">{o.arts.map((a) => <Art key={a} name={a} size={30} />)}</View>
         <Tag label={s.text} tone={s.tone} />
       </View>
-      {isOpen(o.status) ? <T v="small" className="font-semi text-ink">{t('Arrives', 'पहुँचेगा')} {day(o.slot_starts_at, lang)}, {slot(o.slot_starts_at, o.slot_ends_at, lang)}</T> : null}
+      {isOpen(o.status) ? <T v="small" className="font-semi text-ink">{t('Arrives', 'पहुँचेगा')} {mid(day(o.slot_starts_at, lang))}, {slot(o.slot_starts_at, o.slot_ends_at, lang)}</T> : null}
     </Pressable>
   );
 }

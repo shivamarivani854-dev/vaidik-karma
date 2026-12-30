@@ -3,9 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { isOpen, Progress, useStatus } from '@/features/order';
-import { Parcha, ParchaRow } from '@/features/parcha';
+import { Folded, Parcha, ParchaRow } from '@/features/parcha';
 import { api } from '@/lib/api';
-import { day, money, slot } from '@/lib/format';
+import { day, mid, money, slot } from '@/lib/format';
 import { useGet, useRun, useSetCart, useT, useToast } from '@/lib/hooks';
 import type { Cart, Order } from '@/lib/types';
 import { Art } from '@/ui/art';
@@ -32,7 +32,7 @@ export default function OrderPage() {
           return (
             <View className="gap-5">
               {fresh ? (
-                <View className="items-center gap-1 py-2"><Art name="kalash" size={84} /><T v="hero" className="text-center">{t('Your samagri is on its list', 'आपकी सामग्री पक्की हो गई')}</T><T className="text-center">{t(`We come ${day(o.slot_starts_at, lang)}, ${slot(o.slot_starts_at, o.slot_ends_at, lang)}.`, `हम ${day(o.slot_starts_at, lang)}, ${slot(o.slot_starts_at, o.slot_ends_at, lang)} बजे आएंगे।`)}</T></View>
+                <View className="items-center gap-1 py-2"><Art name="kalash" size={84} /><T v="hero" className="text-center">{t('Order placed', 'ऑर्डर हो गया')}</T><T className="text-center">{t(`We come ${mid(day(o.slot_starts_at, lang))}, ${slot(o.slot_starts_at, o.slot_ends_at, lang)}.`, `हम ${day(o.slot_starts_at, lang)}, ${slot(o.slot_starts_at, o.slot_ends_at, lang)} बजे आएंगे।`)}</T></View>
               ) : (
                 <View className="gap-1"><T v="hero">{o.puja ? n(o.puja) : t('Shop order', 'दुकान से ऑर्डर')}</T><View className="flex-row items-center gap-2"><Tag label={s.text} tone={s.tone} />{isOpen(o.status) ? <T v="small">{day(o.slot_starts_at, lang)}, {slot(o.slot_starts_at, o.slot_ends_at, lang)}</T> : null}</View></View>
               )}
@@ -41,12 +41,13 @@ export default function OrderPage() {
                 <View className="items-center rounded-lg bg-haldi p-4"><T v="strong">{t('Give this code to the rider', 'यह कोड राइडर को बताएं')}</T><T className="font-bold text-[42px] leading-[58px] tracking-[10px]" accessibilityLabel={o.delivery_code.split('').join(' ')}>{o.delivery_code}</T><T v="small" className="text-center text-ink">{t('Only after you have received your samagri.', 'सामग्री मिलने के बाद ही बताएं।')}</T></View>
               ) : null}
               {o.status === 'delivery_failed' ? <Note tone="bad">{t('We could not reach you. We will call you to fix a new time.', 'आपसे संपर्क नहीं हो पाया। नया समय तय करने के लिए हम फोन करेंगे।')}</Note> : null}
+              {!isOpen(o.status) ? <Button v={o.can_report ? 'line' : 'main'} busy={busy} label={t('Order the same again', 'यही फिर से मंगाएं')} onPress={again} /> : null}
               <Panel><Progress o={o} /></Panel>
               {o.issues.map((i, k) => <Note key={k} tone={i.status === 'open' ? 'warn' : 'info'}>{i.status === 'open' ? t('We are looking into the problem you reported.', 'आपकी बताई समस्या हम देख रहे हैं।') : i.amount_paise ? t(`Problem solved. ${money(i.amount_paise)} given back.`, `समस्या हल हुई। ${money(i.amount_paise)} लौटाए गए।`) : t('The problem is solved.', 'समस्या हल हो गई।')}</Note>)}
               {o.can_report ? <Button v="line" label={t('Something is wrong with my samagri', 'सामग्री में कोई कमी है')} onPress={() => router.push(`/order/${o.id}/issue`)} /> : null}
 
               <Parcha title={t('Samagri', 'सामग्री')} sub={o.pandit ? t(`With ${o.pandit.name}`, `${o.pandit.name} के साथ`) : undefined}>
-                {o.items.map((i) => <ParchaRow key={i.id} art={i.art ?? 'list'} name={n(i)} dim={i.status === 'removed'} sub={<View className="flex-row flex-wrap items-center gap-2"><T v="small">{[n(i, 'label'), `× ${i.qty}`].filter(Boolean).join(' ')}</T>{i.status === 'removed' ? <Tag tone="bad" label={t('Not available, not charged', 'उपलब्ध नहीं, पैसा नहीं लगा')} /> : i.status === 'substituted' ? <Tag tone="warn" label={t('Replaced', 'बदली गई')} /> : null}</View>} right={i.status === 'removed' ? null : <T>{money(i.unit_price_paise * i.qty)}</T>} />)}
+                <Folded items={o.items} render={(i) => <ParchaRow key={i.id} art={i.art ?? 'list'} name={n(i)} dim={i.status === 'removed'} sub={<View className="flex-row flex-wrap items-center gap-2"><T v="small">{[n(i, 'label'), `× ${i.qty}`].filter(Boolean).join(' ')}</T>{i.status === 'removed' ? <Tag tone="bad" label={t('Not available, not charged', 'उपलब्ध नहीं, पैसा नहीं लगा')} /> : i.status === 'substituted' ? <Tag tone="warn" label={t('Replaced', 'बदली गई')} /> : null}</View>} right={i.status === 'removed' ? null : <T>{money(i.unit_price_paise * i.qty)}</T>} />} />
               </Parcha>
 
               <Section title={t('Bill', 'बिल')}>
@@ -63,7 +64,6 @@ export default function OrderPage() {
               </Section>
               <Section title={t('Address', 'पता')}><Panel><T v="strong">{o.address.contact_name}</T><T>{o.address.house}, {o.address.street_area}</T><T>{o.address.landmark}, {o.address.city} {o.address.pincode}</T></Panel></Section>
               <View className="gap-2">
-                {!isOpen(o.status) ? <Button v="soft" busy={busy} label={t('Order the same again', 'यही फिर से मंगाएं')} onPress={again} /> : null}
                 {o.has_invoice ? <Button v="line" busy={busy} label={t('Open the invoice', 'बिल की रसीद खोलें')} onPress={invoice} /> : null}
                 <LinkText label={t('Get help with this order', 'इस ऑर्डर में मदद लें')} onPress={() => router.push(`/help/new?order=${o.id}`)} />
                 {o.can_cancel ? <LinkText label={t('Cancel this order', 'यह ऑर्डर रद्द करें')} onPress={() => setAsk(true)} /> : null}

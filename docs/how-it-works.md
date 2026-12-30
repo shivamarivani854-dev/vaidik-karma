@@ -16,6 +16,9 @@
 | Which Pandit gets credit | `backend/app/Domain/Referral/Attribution.php` |
 | What the app is allowed to see | `backend/app/Http/Present.php` |
 | Which staff role sees what | `backend/app/Domain/Identity/Staff.php` |
+| How search forgives spelling | `backend/app/Domain/Catalog/Finder.php` |
+| Reading a typed samagri list into a quote | `backend/app/Domain/Quotes/ListReader.php` |
+| What staff see under "To do now" | `backend/app/Filament/Admin/Widgets/ToDo.php` |
 | Every message customers receive | `backend/app/Domain/Notifications/Notifier.php` |
 
 API documentation is generated from the code at `localhost:8000/docs/api`.

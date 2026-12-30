@@ -3,6 +3,7 @@
 use App\Domain\Orders\OrderStatus as S;
 use App\Domain\Shared\Rules;
 use App\Filament\Admin\Pages\BusinessRules;
+use App\Filament\Admin\Pages\Packing;
 use App\Filament\Admin\Resources\OrderResource;
 use App\Filament\Admin\Resources\Pages\ListOrders;
 use App\Filament\Admin\Resources\Pages\ListPandits;
@@ -18,6 +19,8 @@ use App\Filament\Admin\Resources\Pages\ViewOrder;
 use App\Filament\Admin\Resources\Pages\WorkQuote;
 use App\Filament\Admin\Resources\Relations\OrderItems;
 use App\Filament\Admin\Resources\SettlementResource;
+use App\Filament\Admin\Widgets\TodayStats;
+use App\Filament\Admin\Widgets\ToDo;
 use App\Filament\Rider\Pages\Deliveries;
 use App\Models\Admin;
 use App\Models\AuditLog;
@@ -36,7 +39,9 @@ use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\Ticket;
 use Database\Seeders\DemoSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Livewire\livewire;
@@ -56,7 +61,7 @@ function staff(string $role): Admin
     return $a;
 }
 
-const PAGES = ['', 'orders', 'quotes', 'dispatch', 'stocks', 'buying-list', 'pandits', 'point-adjustments', 'point-ledgers', 'campaigns', 'leads', 'tickets', 'customers', 'products', 'categories', 'pujas', 'kits', 'zones', 'slots', 'slot-days', 'banners', 'festivals', 'refunds', 'settlements', 'reports', 'business-rules', 'staff-members', 'audits', 'profile'];
+const PAGES = ['', 'orders', 'packing', 'quotes', 'dispatch', 'stocks', 'buying-list', 'pandits', 'point-adjustments', 'point-ledgers', 'campaigns', 'leads', 'tickets', 'customers', 'products', 'categories', 'pujas', 'kits', 'zones', 'slots', 'slot-days', 'banners', 'festivals', 'refunds', 'settlements', 'reports', 'business-rules', 'staff-members', 'audits', 'profile'];
 
 test('the owner can open every page', function (string $page) {
     staff('super_admin');
@@ -93,7 +98,7 @@ test('an order is confirmed, packed and invoiced from the order page', function 
     $o = Order::where('status', S::Placed)->first();
     livewire(ViewOrder::class, ['record' => $o->id])->assertOk()->callAction('step')->callAction('step')->callAction('step')->assertHasNoErrors();
     expect($o->refresh()->status)->toBe(S::Packed)->and($o->packer->hasRole('ops_manager'))->toBeTrue()->and($o->invoices()->count())->toBe(1);
-    livewire(ListOrders::class)->assertOk()->assertCanSeeTableRecords([$o]);
+    livewire(ListOrders::class)->assertOk()->set('activeTab', 'ready')->assertCanSeeTableRecords([$o]);
 });
 
 test('a packer can replace or remove an item, and cannot cancel or refund', function () {
@@ -216,4 +221,59 @@ test('support can cancel while packing, but the packer role cannot', function ()
     expect(OrderResource::may(true))->toBeFalse();
     livewire(ViewOrder::class, ['record' => $o->id])->callAction('cancel', ['reason' => 'Family emergency', 'refund' => 500])->assertHasNoErrors();
     expect($o->refresh()->status)->toBe(S::Refunded)->and((int) $o->refunds()->latest('id')->value('amount_paise'))->toBe(50000);
+});
+
+test('a packer ticks every item and only then finishes the order', function () {
+    $me = staff('packer');
+    $o = Order::where('status', S::Confirmed)->first();
+    $page = livewire(Packing::class)->assertOk()->assertSee($o->public_no)->call('open', $o->id);
+    expect($o->refresh()->status)->toBe(S::Packing)->and($o->packer_id)->toBe($me->id);
+    $page->call('finish');
+    expect($o->refresh()->status)->toBe(S::Packing);
+    $items = $o->items()->orderBy('id')->get();
+    $page->callAction('missing', ['what' => 'remove'], ['id' => $items[0]->id])->assertHasNoErrors();
+    expect($items[0]->refresh()->status)->toBe('removed');
+    foreach ($items->slice(1) as $i) {
+        $page->call('tick', $i->id);
+    }
+    $page->call('finish');
+    expect($o->refresh()->status)->toBe(S::Packed)->and($o->invoices()->count())->toBe(1);
+});
+
+test('packing cannot touch an item of another order', function () {
+    staff('packer');
+    $a = Order::where('status', S::Packing)->first();
+    $other = Order::where('status', S::Delivered)->first()->items()->first();
+    try {
+        livewire(Packing::class)->call('open', $a->id)->call('tick', $other->id);
+    } catch (ModelNotFoundException) {
+    }
+    expect($other->refresh()->packed)->toBeFalse();
+});
+
+test('a typed list and the puja kit fill the quote', function () {
+    staff('quote_executive');
+    $u = ListUpload::where('status', 'submitted')->first();
+    $c = livewire(WorkQuote::class, ['record' => $u->id])->fillForm(['typed' => "देसी घी आधा किलो\nsupari 11\nपीली सरसों"]);
+    $c->callAction(TestAction::make('read')->schemaComponent('typed'));
+    $items = array_values($c->get('data.items'));
+    expect($items)->toHaveCount(3)->and($items[0]['variant_id'])->toBe(variantId('GHEE-2'))->and((float) $items[0]['unit_price_paise'])->toBe(415.0)->and($items[2]['variant_id'])->toBeNull();
+    $c->callAction(TestAction::make('kit')->schemaComponent('typed'));
+    expect(count($c->get('data.items')))->toBeGreaterThan(20);
+});
+
+test('orders are found by customer name and phone', function () {
+    staff('support_agent');
+    // Delivered, so not in the tab that opens first: a search still finds it.
+    $o = Order::where('status', S::Delivered)->with('user')->first();
+    livewire(ListOrders::class)->searchTable(substr($o->user->phone, -10))->assertCanSeeTableRecords([$o]);
+    livewire(ListOrders::class)->searchTable(strtolower($o->user->name))->assertCanSeeTableRecords([$o]);
+    livewire(ListOrders::class)->searchTable('nobody by this name')->assertCanNotSeeTableRecords([$o]);
+});
+
+test('each role gets its own to-do list and no sales figures it should not see', function () {
+    staff('packer');
+    $this->get('/admin')->assertOk();
+    livewire(ToDo::class)->assertSee('Orders to pack')->assertDontSee('Refunds to approve')->assertDontSee('Lists to price');
+    expect(TodayStats::canView())->toBeFalse();
 });

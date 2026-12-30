@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { create } from 'zustand';
 import { api, ApiError } from './api';
@@ -71,3 +71,15 @@ export const usePlace = () => {
   const { t } = useT();
   return (label: string) => t(label, PLACES[label] ?? label);
 };
+
+/** A long list, loaded a page at a time. Every item can be reached with "Show more". */
+export function usePages<T>(path: string | null, opts: { priv?: boolean } = {}) {
+  const mode = useSession((s) => s.mode);
+  const token = useSession((s) => s.token);
+  const q = useInfiniteQuery<{ items: T[]; next_cursor: string | null }, ApiError>({
+    queryKey: [path, 'pages', mode, !!token],
+    queryFn: ({ pageParam }) => api(`${path}${path!.includes('?') ? '&' : '?'}${pageParam ? `cursor=${encodeURIComponent(pageParam as string)}` : ''}`),
+    initialPageParam: null, getNextPageParam: (p) => p.next_cursor ?? undefined, enabled: !!path && (!opts.priv || !!token), staleTime: 5_000,
+  });
+  return { ...q, data: q.data?.pages.flatMap((p) => p.items) };
+}

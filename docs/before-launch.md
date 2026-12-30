@@ -29,16 +29,18 @@
 
 Everything marked v1.1 or later in the plan, plus these parts of the MVP:
 
-- Meilisearch. Search uses the spellings saved on each product, which works for a small catalog but does not correct typing mistakes.
+- Meilisearch. Search tries the exact spelling, then what the word sounds like. That is enough for a few hundred products.
 - Horizon, PostGIS, Sentry and PostHog.
 - Invoices open as a web page to print or save as PDF. They are not PDF files yet.
 - UPI QR codes made for each order in the rider panel. The rider records "UPI QR" by hand.
 - Moving an order to another slot, and the delivery fee refund when an order arrives after the puja began.
+- The rest of the admin panel in Hindi. Only the packing and rider screens have it.
 - Automatic alerts for orders at risk. The dashboard shows them, but nobody is messaged.
 - Requests to delete an account are recorded and the person is logged out. Staff must still erase the data.
 
 ## Not tested yet
 
+- Real customers, Pandits and staff. Watch three of each do their main task before launch.
 - A real phone. The app was tested in a phone-sized browser, and its Android bundle builds.
 - Many people ordering at once.
 - An outside security review.

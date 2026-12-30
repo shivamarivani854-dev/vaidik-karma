@@ -154,7 +154,7 @@ class OrderFlow
             $item->update([
                 'variant_id' => $v->id, 'name_en' => $v->product->name_en, 'name_hi' => $v->product->name_hi, 'label_en' => $v->label_en, 'label_hi' => $v->label_hi,
                 'art' => $v->product->art, 'hsn_code' => $v->product->hsn_code, 'gst_rate_bp' => $v->product->gst_rate_bp, 'mrp_paise' => $v->mrp_paise,
-                'unit_price_paise' => $v->price_paise, 'discount_paise' => $discount, 'line_total_paise' => $gross - $discount, 'status' => 'substituted',
+                'unit_price_paise' => $v->price_paise, 'discount_paise' => $discount, 'line_total_paise' => $gross - $discount, 'status' => 'substituted', 'packed' => false,
             ]);
             if ($oldTotal > $gross - $discount) {
                 self::giveBackValue($order, $oldTotal - ($gross - $discount), "sub:{$item->id}:{$v->id}", "Substitute for {$was}");

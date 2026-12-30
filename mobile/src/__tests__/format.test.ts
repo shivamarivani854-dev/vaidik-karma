@@ -1,4 +1,4 @@
-import { addDays, clock, dateKey, istIso, money, phone, slot, when } from '@/lib/format';
+import { addDays, clock, dateKey, istIso, mid, money, phone, slot, when } from '@/lib/format';
 
 test('rupees use Indian grouping and hide empty paise', () => {
   expect(money(12345600)).toBe('₹1,23,456');
@@ -25,3 +25,9 @@ test('times read naturally in both languages', () => {
 });
 
 test('phone numbers are easy to read', () => expect(phone('+919839012345')).toBe('98390 12345'));
+
+test('days read naturally inside a sentence', () => {
+  expect(mid('Tomorrow, 5 pm')).toBe('tomorrow, 5 pm');
+  expect(mid('कल')).toBe('कल');
+  expect(mid('Fri, 1 Jan')).toBe('Fri, 1 Jan');
+});

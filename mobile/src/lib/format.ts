@@ -31,6 +31,9 @@ export function dayName(key: string, lang: Lang): string {
   return `${p.day}, ${p.num} ${p.month}`;
 }
 
+/** The same words inside a sentence: "arrives tomorrow", not "arrives Tomorrow". */
+export const mid = (s: string) => s.replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase());
+
 export function clock(hour: number, min: number, lang: Lang): string {
   const h = hour % 12 || 12;
   const m = min ? ':' + String(min).padStart(2, '0') : '';

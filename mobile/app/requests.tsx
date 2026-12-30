@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { when } from '@/lib/format';
+import { mid, when } from '@/lib/format';
 import { useGet, useT } from '@/lib/hooks';
 import type { Lead } from '@/lib/types';
 import { Empty, Load, Panel, Screen, T, Tag } from '@/ui/kit';
@@ -13,7 +13,7 @@ export default function Requests() {
   return (
     <Screen title={t('My requests', 'मेरे अनुरोध')} refresh={{ busy: q.isRefetching, go: q.refetch }}>
       <Load q={q}>{(d) => d.length ? <View className="gap-3">{d.map((l) => { const [s, tone] = state(l); return (
-        <Panel key={l.id} className="gap-1.5"><View className="flex-row flex-wrap items-center justify-between gap-2"><T v="title" className="shrink text-[20px]">{l.puja ? n(l.puja) : kind[l.type]}</T><Tag label={s} tone={tone} /></View>{l.pandit ? <T>{l.pandit.name}</T> : null}{l.preferred_at ? <T>{when(l.preferred_at, lang)}</T> : null}{l.status === 'new' && l.due_at ? <T v="small">{t(`We call by ${when(l.due_at, lang)}.`, `${when(l.due_at, lang)} तक फोन करेंगे।`)}</T> : null}</Panel>); })}</View>
+        <Panel key={l.id} className="gap-1.5"><View className="flex-row flex-wrap items-center justify-between gap-2"><T v="title" className="shrink text-[20px]">{l.puja ? n(l.puja) : kind[l.type]}</T><Tag label={s} tone={tone} /></View>{l.pandit ? <T>{l.pandit.name}</T> : null}{l.preferred_at ? <T>{when(l.preferred_at, lang)}</T> : null}{l.status === 'new' && l.due_at ? <T v="small">{t(`We call by ${mid(when(l.due_at, lang))}.`, `${when(l.due_at, lang)} तक फोन करेंगे।`)}</T> : null}</Panel>); })}</View>
         : <Empty art="bell" title={t('No requests yet', 'अभी कोई अनुरोध नहीं')} action={{ label: t('Book a puja', 'पूजा बुक करें'), go: () => router.push('/book') }} />}</Load>
     </Screen>
   );

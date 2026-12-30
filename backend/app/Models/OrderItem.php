@@ -11,6 +11,7 @@ class OrderItem extends BaseModel
     protected $casts = [
         'is_perishable' => 'boolean',
         'is_food' => 'boolean',
+        'packed' => 'boolean',
     ];
 
     public function order(): BelongsTo

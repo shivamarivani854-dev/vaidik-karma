@@ -50,5 +50,6 @@ export type Referral = { number: string; customer: string; area: string; area_hi
 export type Wallet = { pending: number; held: number; available: number; lifetime_earned: number; lifetime_spent: number; benefit_year_paise: number; benefit_limit_paise: number; entries: { id: number; type: string; points: number; bucket: string; order: string | null; reason: string | null; at: string }[] };
 export type Dashboard = { pandit: PanditSelf; orders_month: number; orders_90_days: number; rate_bp: number; next_tier: { tier: string; need: number; rate_bp: number } | null; new_bookings: number; expiring: { points: number; at: string } | null; recent: Referral[] };
 export type Category = { slug: string; art: string | null; count: number } & Two<'name'>;
+export type Shelf = Category & { products: Product[] };
 export type Home = { banners: ({ id: number; art: string | null; target: string | null } & Two<'title'> & TwoMaybe<'body'>)[]; festivals: ({ date: string; puja: string | null } & Two<'name'>)[]; pujas: Puja[]; categories: Category[] };
 export type Config = { min_version: string; test_mode: boolean; payment: { provider: string; key_id?: string }; zones: Zone[]; rules: Record<string, number>; company: Record<'legal_name' | 'address' | 'gstin' | 'fssai' | 'support_phone' | 'support_email' | 'grievance_officer', string | null> };

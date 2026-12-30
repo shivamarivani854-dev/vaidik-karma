@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Domain\Catalog\Finder;
 use App\Domain\Shared\Money;
 use App\Models\ProductVariant;
 use Filament\Forms\Components\Select;
@@ -40,7 +41,12 @@ class Field
                     $q->whereHas('product', fn ($p) => $p->where('search_text', 'like', "%{$w}%"));
                 }
 
-                return $q->limit(30)->get()->mapWithKeys(fn ($v) => [$v->id => self::variantLabel($v)])->all();
+                $found = $q->limit(30)->get();
+                if ($found->isEmpty()) {
+                    $found = Finder::bySound($search, 10)->flatMap(fn ($p) => $p->variants->where('is_active', true)->each->setRelation('product', $p));
+                }
+
+                return $found->mapWithKeys(fn ($v) => [$v->id => self::variantLabel($v)])->all();
             })
             ->getOptionLabelUsing(fn ($value) => ($v = ProductVariant::with('product')->find($value)) ? self::variantLabel($v) : null);
     }

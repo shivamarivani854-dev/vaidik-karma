@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isOpen, useStatus } from '@/features/order';
 import { CartButton } from '@/features/shop';
-import { day, dayParts, slot } from '@/lib/format';
+import { day, dayParts, mid, slot } from '@/lib/format';
 import { useGet, useT } from '@/lib/hooks';
 import { useSession } from '@/lib/session';
 import type { Address, Home, Notice, OrderCard } from '@/lib/types';
@@ -56,7 +56,7 @@ export default function HomeScreen() {
         <Pressable accessibilityRole="button" onPress={() => router.push(`/order/${open.id}`)} className="overflow-hidden rounded-lg border border-line bg-paper active:bg-paan-soft">
           <View className="flex-row items-center gap-3 p-3.5">
             <Art name={open.puja?.art ?? open.arts[0]} size={42} />
-            <View className="flex-1"><T v="strong">{open.puja ? n(open.puja) : t('Your order', 'आपका ऑर्डर')}: {status(open.status).text}</T><T v="small">{t('Arrives', 'पहुँचेगा')} {day(open.slot_starts_at, lang)}, {slot(open.slot_starts_at, open.slot_ends_at, lang)}</T></View>
+            <View className="flex-1"><T v="strong">{open.puja ? n(open.puja) : t('Your order', 'आपका ऑर्डर')}: {status(open.status).text}</T><T v="small">{t('Arrives', 'पहुँचेगा')} {mid(day(open.slot_starts_at, lang))}, {slot(open.slot_starts_at, open.slot_ends_at, lang)}</T></View>
             <ChevronRight size={22} color={colors.paan.DEFAULT} />
           </View>
           <Thread size={4} />

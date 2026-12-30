@@ -18,6 +18,7 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('pujas', [Catalog::class, 'pujas']);
     Route::get('pujas/{slug}', [Catalog::class, 'puja']);
     Route::get('categories', [Catalog::class, 'categories']);
+    Route::get('shelves', [Catalog::class, 'shelves']);
     Route::get('products', [Catalog::class, 'products']);
     Route::get('products/{id}', [Catalog::class, 'product']);
     Route::post('serviceability', [Catalog::class, 'serviceability']);

@@ -2,13 +2,19 @@
 
 namespace App\Filament\Admin\Widgets;
 
+use App\Domain\Identity\Staff;
 use App\Domain\Orders\OrderStatus as S;
 use App\Models\Order;
 use Filament\Widgets\ChartWidget;
 
 class SalesChart extends ChartWidget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
+
+    public static function canView(): bool
+    {
+        return Staff::can(auth('admin')->user(), 'reports');
+    }
 
     protected ?string $heading = 'Orders in the last 30 days';
 

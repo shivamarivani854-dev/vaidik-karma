@@ -3,7 +3,7 @@
 namespace App\Filament\Admin\Resources;
 
 use App\Domain\Orders\OrderStatus as S;
-use App\Filament\Support\Field;
+use App\Domain\Shared\Money;
 use App\Filament\Support\StaffResource;
 use App\Models\Admin;
 use App\Models\Delivery;
@@ -54,7 +54,7 @@ class DispatchResource extends StaffResource
                 TextColumn::make('order.slot_starts_at')->label('Slot')->state(fn (Delivery $r) => $r->order->slotLabel())->color(fn (Delivery $r) => $r->status !== 'delivered' && $r->order->slot_starts_at->lt(now()->addMinutes(30)) ? 'danger' : null),
                 TextColumn::make('order.public_no')->label('Order')->weight('bold')->url(fn (Delivery $r) => OrderResource::may() ? OrderResource::getUrl('view', ['record' => $r->order]) : null),
                 TextColumn::make('order.zone.name_en')->label('Zone')->description(fn (Delivery $r) => $r->order->address_snapshot['street_area'].', '.$r->order->address_snapshot['landmark']),
-                Field::money('order.total_paise')->label('To collect')->state(fn (Delivery $r) => $r->order->isCod() ? $r->order->total_paise : 0),
+                TextColumn::make('collect')->label('To collect')->alignEnd()->state(fn (Delivery $r) => $r->order->isCod() ? Money::format($r->order->total_paise) : 'Paid'),
                 TextColumn::make('order.status')->label('Order is')->badge(),
                 TextColumn::make('rider.name')->label('Rider')->placeholder('Not assigned'),
                 TextColumn::make('status')->label('Delivery')->badge()->formatStateUsing(fn ($state) => ucfirst(str_replace('_', ' ', $state)))->description(fn (Delivery $r) => $r->failure_reason),

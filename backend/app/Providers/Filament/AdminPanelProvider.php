@@ -8,6 +8,8 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\HtmlString;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -23,6 +25,12 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->discoverWidgets(in: app_path('Filament/Admin/Widgets'), for: 'App\Filament\Admin\Widgets')
             ->pages([Dashboard::class])
-            ->navigationGroups(array_map(fn ($g) => NavigationGroup::make($g), ['Daily work', 'Pandits', 'Customers', 'Catalog', 'Delivery setup', 'App content', 'Money', 'Settings']));
+            // Daily work stays open. Things set up once in a while stay folded until needed.
+            ->navigationGroups([
+                ...array_map(fn ($g) => NavigationGroup::make($g), ['Daily work', 'Customers', 'Pandits', 'Money']),
+                ...array_map(fn ($g) => NavigationGroup::make($g)->collapsed(), ['Catalog', 'Delivery setup', 'App content', 'Settings']),
+            ])
+            // The photo of the list stays in view while the quote is typed.
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<style>@media(min-width:1024px){.vk-stay{position:sticky;top:5rem;max-height:calc(100vh - 6rem);overflow:auto}}</style>'));
     }
 }

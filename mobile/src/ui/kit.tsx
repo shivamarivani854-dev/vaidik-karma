@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowLeft, Check, Minus, Plus, RefreshCw, Trash2, X } from 'lucide-react-native';
-import { ComponentProps, PropsWithChildren, ReactNode, useState } from 'react';
+import { ComponentProps, ComponentRef, PropsWithChildren, ReactNode, Ref, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, TextProps, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/lib/api';
@@ -48,7 +48,7 @@ export function Button({ label, onPress, v = 'main', busy, disabled, icon: I, sm
 
 export function LinkText({ label, onPress, className = '' }: { label: string; onPress: () => void; className?: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} className={`min-h-[44px] justify-center active:opacity-60 ${className}`}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} className={`min-h-[44px] min-w-[44px] justify-center active:opacity-60 ${className}`}>
       <Text className="font-semi text-[15px] leading-[22px] text-paan underline">{label}</Text>
     </Pressable>
   );
@@ -81,12 +81,12 @@ export function Bar({ title, right, back = true, sub }: { title: string; right?:
 }
 
 /** A page: bar on top, scrolling middle, optional action pinned at the bottom. */
-export function Screen({ title, sub, right, back, header, footer, children, refresh, pad = true, bg = 'bg-paan-wash' }: PropsWithChildren<{ title?: string; sub?: string; right?: ReactNode; back?: boolean; header?: ReactNode; footer?: ReactNode; refresh?: { busy: boolean; go: () => void }; pad?: boolean; bg?: string }>) {
+export function Screen({ title, sub, right, back, header, footer, children, refresh, scroller, pad = true, bg = 'bg-paan-wash' }: PropsWithChildren<{ scroller?: Ref<ComponentRef<typeof ScrollView>>; title?: string; sub?: string; right?: ReactNode; back?: boolean; header?: ReactNode; footer?: ReactNode; refresh?: { busy: boolean; go: () => void }; pad?: boolean; bg?: string }>) {
   const { bottom } = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className={`flex-1 ${bg}`}>
       {header ?? (title !== undefined ? <Bar title={title} sub={sub} right={right} back={back} /> : null)}
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 + (footer ? 0 : bottom) }}
+      <ScrollView ref={scroller} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 + (footer ? 0 : bottom) }}
         refreshControl={refresh ? <RefreshControl refreshing={refresh.busy} onRefresh={refresh.go} tintColor={colors.paan.DEFAULT} colors={[colors.paan.DEFAULT]} /> : undefined}>
         <View className={`w-full max-w-[640px] self-center ${pad ? 'gap-5 px-4 pt-5' : ''}`}>{children}</View>
       </ScrollView>
@@ -266,4 +266,9 @@ export function Bill({ rows, total }: { rows: [string, string, ('good' | 'plain'
       <View className="mt-1.5 flex-row justify-between border-t border-ink pt-2.5"><T v="head">{total[0]}</T><T v="head" className="font-bold">{total[1]}</T></View>
     </View>
   );
+}
+
+export function More({ q }: { q: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => void } }) {
+  const { t } = useT();
+  return q.hasNextPage ? <Button v="line" busy={q.isFetchingNextPage} label={t('Show more', 'और दिखाएं')} onPress={() => q.fetchNextPage()} /> : null;
 }

@@ -1,8 +1,10 @@
-import { PropsWithChildren, ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { PropsWithChildren, ReactNode, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { useT } from '@/lib/hooks';
 import { money } from '@/lib/format';
 import type { Line, Product, Variant } from '@/lib/types';
+import { colors } from '@/theme/tokens';
 import { Art } from '@/ui/art';
 import { Stepper, T, Tag } from '@/ui/kit';
 
@@ -30,13 +32,13 @@ export function Picture({ p, size = 44 }: { p: { art: string | null; image?: str
   return p.image ? <Image source={{ uri: p.image }} style={{ width: size, height: size, borderRadius: 4 }} /> : <Art name={p.art} size={size} />;
 }
 
-export function ParchaRow({ art, image, name, sub, right, below, dim, onPress }: { art: string | null; image?: string | null; name: string; sub?: ReactNode; right?: ReactNode; below?: ReactNode; dim?: boolean; onPress?: () => void }) {
+export function ParchaRow({ art, image, name, sub, right, below, dim, onPress, hint }: { hint?: string; art: string | null; image?: string | null; name: string; sub?: ReactNode; right?: ReactNode; below?: ReactNode; dim?: boolean; onPress?: () => void }) {
   return (
     <View className="flex-row border-b border-[#D9E5EB]">
       <View className={`w-[62px] items-center justify-center py-2 ${dim ? 'opacity-35' : ''}`}><Picture p={{ art, image }} size={38} /></View>
-      <View className="flex-1 justify-center gap-1 py-2.5 pl-4 pr-3">
+      <View className="flex-1 justify-center gap-1 py-1.5 pl-4 pr-3">
         <View className="flex-row items-center gap-2">
-          <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} className={`min-h-[44px] flex-1 justify-center ${dim ? 'opacity-50' : ''}`}>
+          <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityHint={hint} onPress={onPress} className={`min-h-[44px] flex-1 justify-center ${dim ? 'opacity-50' : ''}`}>
             <T v="strong" className={dim ? 'line-through' : ''}>{name}</T>
             {typeof sub === 'string' ? <T v="small">{sub}</T> : sub}
           </Pressable>
@@ -57,12 +59,11 @@ export function EditRow({ line, onQty, onSize }: { line: Line; onQty: (n: number
   const v = variantOf(line);
   const short = v.sellable < line.qty;
   return (
-    <ParchaRow art={line.product.art} image={line.product.image} name={n(line.product)} dim={line.qty === 0} onPress={onSize}
+    <ParchaRow art={line.product.art} image={line.product.image} name={n(line.product)} dim={line.qty === 0} onPress={onSize} hint={onSize ? t('Change size', 'साइज़ बदलें') : undefined}
       sub={
         <View className="flex-row flex-wrap items-center gap-x-2">
-          <T v="small">{n(v, 'label')}</T>
           <T v="small" className="font-semi text-ink">{money(v.price_paise)}</T>
-          {line.product.variants.length > 1 && onSize ? <T v="small" className="font-semi text-paan underline">{t('Change size', 'साइज़ बदलें')}</T> : null}
+          {onSize ? <View className="shrink flex-row items-center gap-0.5"><T v="small" className="shrink font-semi text-paan underline">{n(v, 'label')}</T><ChevronDown size={16} color={colors.paan.DEFAULT} /></View> : <T v="small">{n(v, 'label')}</T>}
           {short && line.qty > 0 ? <Tag tone="bad" label={v.sellable ? t(`Only ${v.sellable} left`, `केवल ${v.sellable} बचे`) : t('Not available today', 'आज उपलब्ध नहीं')} /> : null}
         </View>
       }
@@ -70,4 +71,28 @@ export function EditRow({ line, onQty, onSize }: { line: Line; onQty: (n: number
         ? <Pressable accessibilityRole="button" onPress={() => onQty(1)} className="min-h-[44px] justify-center rounded-lg border border-paan px-4 active:bg-paan-soft"><T className="font-semi text-paan">{t('Add', 'जोड़ें')}</T></Pressable>
         : <Stepper qty={line.qty} max={Math.max(v.sellable, 1)} onChange={onQty} label={n(line.product)} />} />
   );
+}
+
+/** Shows the first few lines of a long list, with one tap for the rest. Short lists are shown whole. */
+export function Folded<X>({ items, render, show = 4 }: { items: X[]; render: (x: X) => ReactNode; show?: number }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const long = items.length > show + 2;
+  const rest = items.length - show;
+  return (
+    <>
+      {(long && !open ? items.slice(0, show) : items).map(render)}
+      {long ? (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} className="min-h-[52px] flex-row items-center gap-2 border-b border-[#D9E5EB] pl-[78px] pr-4 active:bg-paan-wash">
+          <T v="strong" className="flex-1 text-paan">{open ? t('Show fewer', 'कम दिखाएं') : t(`See and change ${rest} more`, `और ${rest} सामग्री देखें या बदलें`)}</T>
+          {open ? <ChevronUp size={22} color={colors.paan.DEFAULT} /> : <ChevronDown size={22} color={colors.paan.DEFAULT} />}
+        </Pressable>
+      ) : null}
+    </>
+  );
+}
+
+/** A heading inside a list, with what that part costs. */
+export function ParchaHead({ title, right }: { title: string; right?: string }) {
+  return <View className="flex-row justify-between gap-3 border-b border-[#D9E5EB] bg-paan-wash py-2 pl-[78px] pr-4"><T v="small" className="shrink font-semi text-ink">{title}</T>{right ? <T v="small">{right}</T> : null}</View>;
 }

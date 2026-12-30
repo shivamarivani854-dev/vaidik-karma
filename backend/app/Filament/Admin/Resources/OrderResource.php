@@ -16,7 +16,6 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,9 +52,11 @@ class OrderResource extends StaffResource
         $tz = 'Asia/Kolkata';
 
         return $table
+            ->searchPlaceholder('Order, name or phone')
             ->modifyQueryUsing(fn (Builder $query) => $query->with('user', 'zone', 'puja', 'slotTemplate')->withCount('items'))
             ->columns([
-                TextColumn::make('public_no')->label('Order')->searchable()->weight('bold')->description(fn (Order $r) => $r->placed_at?->timezone($tz)->format('d M, g:i A')),
+                TextColumn::make('public_no')->label('Order')->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q->where('public_no', 'like', '%'.strtoupper($search).'%')
+                    ->orWhereHas('user', fn ($u) => $u->whereLike('name', "%{$search}%")->orWhere('phone', 'like', '%'.(preg_replace('/\D/', '', $search) ?: '-').'%'))))->weight('bold')->description(fn (Order $r) => $r->placed_at?->timezone($tz)->format('d M, g:i A')),
                 TextColumn::make('address_snapshot.contact_name')->label('Customer')->description(fn (Order $r) => $r->zone->name_en),
                 TextColumn::make('puja.name_en')->label('Puja')->placeholder('Shop order')->description(fn (Order $r) => $r->puja_at ? 'Starts '.$r->puja_at->timezone($tz)->format('d M, g:i A') : null),
                 TextColumn::make('slot_starts_at')->label('Deliver')->state(fn (Order $r) => $r->slotLabel())->sortable()
@@ -66,7 +67,6 @@ class OrderResource extends StaffResource
             ])
             ->defaultSort('slot_starts_at')
             ->filters([
-                Filter::make('open')->label('Open orders')->default()->query(fn (Builder $query) => $query->whereIn('status', [...S::open(), S::IssueReported])),
                 SelectFilter::make('status')->options(S::class)->multiple(),
                 SelectFilter::make('zone')->relationship('zone', 'name_en'),
             ])

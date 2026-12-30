@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Catalog\Finder;
 use App\Domain\Delivery\Slots;
 use App\Domain\Delivery\ZoneLocator;
 use App\Domain\Identity\Otp;
@@ -77,8 +78,22 @@ class CatalogController extends ApiController
             $q->where('search_text', 'like', '%'.addcslashes($word, '%_\\').'%');
         }
         $page = $q->orderBy('name_en')->cursorPaginate(min(40, max(1, $r->integer('limit', 20))));
+        $items = collect($page->items());
+        // Nothing with this exact spelling: try what it sounds like.
+        $close = $items->isEmpty() && $r->filled('q') && ! $r->filled('cursor');
+        if ($close) {
+            $items = Finder::bySound((string) $r->input('q'));
+        }
 
-        return response()->json(['items' => collect($page->items())->map(fn ($p) => Present::product($p)), 'next_cursor' => $page->nextCursor()?->encode()]);
+        return response()->json(['items' => $items->map(fn ($p) => Present::product($p)), 'next_cursor' => $page->nextCursor()?->encode(), 'close_match' => $close && $items->isNotEmpty()]);
+    }
+
+    /** The shop's front page: every category with its first few items, so nothing is hidden behind a long list. */
+    public function shelves(): JsonResponse
+    {
+        return response()->json(Category::where('is_active', true)->orderBy('sort')->withCount(['products' => fn ($q) => $q->where('is_active', true)])->get()
+            ->filter(fn ($c) => $c->products_count > 0)->values()
+            ->map(fn ($c) => [...$c->only(['slug', 'name_en', 'name_hi', 'art']), 'count' => $c->products_count, 'products' => $c->products()->where('is_active', true)->with(self::WITH)->orderBy('id')->limit(4)->get()->map(fn ($p) => Present::product($p))]));
     }
 
     public function product(string $id): JsonResponse

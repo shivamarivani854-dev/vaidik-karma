@@ -3,10 +3,10 @@ import { useDeferredValue, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useGet, useT } from '@/lib/hooks';
 import { money } from '@/lib/format';
-import type { Line, Product } from '@/lib/types';
+import type { Category, Line, Product } from '@/lib/types';
 import { colors } from '@/theme/tokens';
 import { Button, Choice, Field, Load, Row, Sheet, T } from '@/ui/kit';
-import { EditRow, Parcha, variantOf } from './parcha';
+import { EditRow, lineTotal, Parcha, ParchaHead, variantOf } from './parcha';
 
 /** Choose a size. Used from kits, lists, the cart and product cards. */
 export function SizeSheet({ product, value, onPick, onClose }: { product: Product | null; value?: string; onPick: (variantId: string) => void; onClose: () => void }) {
@@ -40,9 +40,13 @@ export function AddItemSheet({ open, onClose, onAdd }: { open: boolean; onClose:
 
 /** An editable samagri list. Kits, shared lists and the Pandit's list builder all use this. */
 export function ListEditor({ lines, onChange, title, sub }: { lines: Line[]; onChange: (l: Line[]) => void; title?: string; sub?: string }) {
-  const { t } = useT();
+  const { t, n } = useT();
+  const cats = useGet<Category[]>('/categories', { stale: 300_000 }).data ?? [];
   const [size, setSize] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  // Long lists are split by shelf, so "do I have this?" can be answered a few items at a time.
+  const shelves = lines.length > 8 ? [...cats.map((c) => c.slug), null] : [null];
+  const shelfOf = (l: Line) => (cats.some((c) => c.slug === l.product.category) ? l.product.category : null);
   const patch = (i: number, p: Partial<Line>) => onChange(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));
   return (
     <>
@@ -51,7 +55,17 @@ export function ListEditor({ lines, onChange, title, sub }: { lines: Line[]; onC
           <Plus size={20} color={colors.paan.DEFAULT} /><T v="strong" className="text-paan">{t('Add another item', 'और सामग्री जोड़ें')}</T>
         </Pressable>
       }>
-        {lines.map((l, i) => <EditRow key={l.product.id} line={l} onQty={(qty) => patch(i, { qty })} onSize={l.product.variants.length > 1 ? () => setSize(i) : undefined} />)}
+        {shelves.map((s) => {
+          const rows = lines.map((l, i) => ({ l, i })).filter(({ l }) => shelves.length === 1 || shelfOf(l) === s);
+          if (!rows.length) return null;
+          const cat = cats.find((c) => c.slug === s);
+          return (
+            <View key={s ?? 'rest'}>
+              {shelves.length > 1 ? <ParchaHead title={cat ? n(cat) : t('Other items', 'अन्य सामग्री')} right={money(rows.reduce((x, { l }) => x + lineTotal(l), 0))} /> : null}
+              {rows.map(({ l, i }) => <EditRow key={l.product.id} line={l} onQty={(qty) => patch(i, { qty })} onSize={l.product.variants.length > 1 ? () => setSize(i) : undefined} />)}
+            </View>
+          );
+        })}
       </Parcha>
       <SizeSheet product={size === null ? null : lines[size].product} value={size === null ? undefined : lines[size].variant_id} onClose={() => setSize(null)} onPick={(variant_id) => size !== null && patch(size, { variant_id })} />
       <AddItemSheet open={adding} onClose={() => setAdding(false)} onAdd={(product) => {
