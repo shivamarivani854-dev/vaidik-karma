@@ -198,3 +198,7 @@ test('a problem can be reported within 24 hours only', function () {
     $this->travel(25)->hours();
     $this->postJson("/api/v1/orders/{$o->public_id}/issues", ['type' => 'damaged'])->assertStatus(409)->assertJsonPath('code', 'ISSUE_WINDOW_CLOSED');
 });
+
+test('a request without a login gets a clear answer, even from a plain browser', function () {
+    $this->get('/api/v1/me')->assertUnauthorized();
+});

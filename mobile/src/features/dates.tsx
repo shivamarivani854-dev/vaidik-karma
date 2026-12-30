@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { ComponentRef, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { addDays, clock, dateKey, dayName, dayParts } from '@/lib/format';
 import { useT } from '@/lib/hooks';
@@ -27,7 +27,7 @@ export function DatePick({ value, onChange, days = 45, from = 0 }: { value: stri
 const TIMES = Array.from({ length: 35 }, (_, i) => [Math.floor(i / 2) + 5, (i % 2) * 30] as const);
 export function TimePick({ value, onChange }: { value: string | null; onChange: (t: string) => void }) {
   const { lang } = useT();
-  const strip = useRef<ScrollView>(null);
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   // Open at the chosen time, or at 8 in the morning.
   useEffect(() => {
     const i = TIMES.findIndex(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` === (value ?? '08:00'));
