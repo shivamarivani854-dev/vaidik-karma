@@ -61,7 +61,7 @@ class ProductResource extends StaffResource
                 Textarea::make('description_en')->label('Description (English)')->rows(2),
                 Textarea::make('description_hi')->label('Description (Hindi)')->rows(2),
                 FileUpload::make('image_path')->label('Photo')->image()->disk('public')->directory('products')->maxSize(4096),
-                Select::make('art')->label('Drawing used until there is a photo')->options(array_combine($a = ['kumkum', 'turmeric', 'thread', 'rice', 'supari', 'spice', 'camphor', 'diya', 'water', 'agarbatti', 'havan', 'flowers', 'leaf', 'coconut', 'fruit', 'sweets', 'milk', 'ghee', 'honey', 'dryfruit', 'kalash', 'thali', 'bell', 'conch', 'cloth', 'cloth_yellow', 'cloth_white', 'wood', 'sesame', 'darbha', 'book', 'idol'], $a)),
+                Select::make('art')->label('Drawing used until there is a photo')->options(array_combine($a = ['kumkum', 'turmeric', 'thread', 'rice', 'supari', 'spice', 'camphor', 'sandal', 'diya', 'water', 'agarbatti', 'havan', 'flowers', 'leaf', 'coconut', 'fruit', 'banana', 'sweets', 'milk', 'ghee', 'honey', 'dryfruit', 'kalash', 'thali', 'bell', 'conch', 'cloth', 'cloth_yellow', 'cloth_white', 'wood', 'sesame', 'darbha', 'book', 'idol'], $a)),
             ]),
             Section::make('Sizes and prices')->columnSpanFull()->schema([
                 Repeater::make('variants')->relationship()->hiddenLabel()->columns(7)->minItems(1)->defaultItems(1)->addActionLabel('Add a size')->deletable(false)->schema([

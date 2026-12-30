@@ -43,7 +43,7 @@ class BannerResource extends StaffResource
             TextInput::make('title_hi')->label('Title (Hindi)')->required()->maxLength(60),
             TextInput::make('body_en')->label('Text (English)')->maxLength(120),
             TextInput::make('body_hi')->label('Text (Hindi)')->maxLength(120),
-            Select::make('art')->label('Drawing used until there is a photo')->options(array_combine($a = ['kumkum', 'turmeric', 'thread', 'rice', 'supari', 'spice', 'camphor', 'diya', 'water', 'agarbatti', 'havan', 'flowers', 'leaf', 'coconut', 'fruit', 'sweets', 'milk', 'ghee', 'honey', 'dryfruit', 'kalash', 'thali', 'bell', 'conch', 'cloth', 'cloth_yellow', 'cloth_white', 'wood', 'sesame', 'darbha', 'book', 'idol'], $a)),
+            Select::make('art')->label('Drawing used until there is a photo')->options(array_combine($a = ['kumkum', 'turmeric', 'thread', 'rice', 'supari', 'spice', 'camphor', 'sandal', 'diya', 'water', 'agarbatti', 'havan', 'flowers', 'leaf', 'coconut', 'fruit', 'banana', 'sweets', 'milk', 'ghee', 'honey', 'dryfruit', 'kalash', 'thali', 'bell', 'conch', 'cloth', 'cloth_yellow', 'cloth_white', 'wood', 'sesame', 'darbha', 'book', 'idol'], $a)),
             TextInput::make('target')->label('Opens')->placeholder('/puja/lakshmi-puja'),
             DateTimePicker::make('starts_at')->timezone('Asia/Kolkata'),
             DateTimePicker::make('ends_at')->timezone('Asia/Kolkata')->after('starts_at'),

@@ -42,7 +42,7 @@ class PujaResource extends StaffResource
             TextInput::make('name_en')->label('Name (English)')->required(),
             TextInput::make('name_hi')->label('Name (Hindi)')->required(),
             TextInput::make('slug')->required()->unique(ignoreRecord: true)->alphaDash(),
-            Select::make('art')->label('Drawing used until there is a photo')->options(array_combine($a = ['kumkum', 'turmeric', 'thread', 'rice', 'supari', 'spice', 'camphor', 'diya', 'water', 'agarbatti', 'havan', 'flowers', 'leaf', 'coconut', 'fruit', 'sweets', 'milk', 'ghee', 'honey', 'dryfruit', 'kalash', 'thali', 'bell', 'conch', 'cloth', 'cloth_yellow', 'cloth_white', 'wood', 'sesame', 'darbha', 'book', 'idol'], $a)),
+            Select::make('art')->label('Drawing used until there is a photo')->options(array_combine($a = ['kumkum', 'turmeric', 'thread', 'rice', 'supari', 'spice', 'camphor', 'sandal', 'diya', 'water', 'agarbatti', 'havan', 'flowers', 'leaf', 'coconut', 'fruit', 'banana', 'sweets', 'milk', 'ghee', 'honey', 'dryfruit', 'kalash', 'thali', 'bell', 'conch', 'cloth', 'cloth_yellow', 'cloth_white', 'wood', 'sesame', 'darbha', 'book', 'idol'], $a)),
             Textarea::make('description_en')->label('Description (English)')->rows(2),
             Textarea::make('description_hi')->label('Description (Hindi)')->rows(2),
             Toggle::make('is_solemn')->label('Solemn rite')->helperText('Shradh, Pind Daan: no festive or marketing messages.'),

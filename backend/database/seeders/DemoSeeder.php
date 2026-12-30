@@ -29,7 +29,6 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        $zones = Zone::all()->keyBy('name_en');
         $pandits = [];
         foreach ([
             ['+919839000001', 'Ramesh Shukla', 'Acharya', 'Aliganj', 22, ['Hindi', 'Sanskrit'], ['satyanarayan-katha', 'griha-pravesh', 'rudrabhishek', 'vivah'], ['Aliganj', 'Indira Nagar'], true, 'RAMESH108', 'Performs griha pravesh and vivah with full Vedic vidhi. Explains each step to the family.'],
@@ -41,7 +40,7 @@ class DemoSeeder extends Seeder
             $p = Pandits::register($u, ['display_name' => $name, 'title' => $title, 'area' => $area, 'experience_years' => $years, 'languages' => $langs, 'bio' => $bio]);
             $p->update(['code' => $code, 'status' => 'under_review']);
             $p->pujas()->sync(Puja::whereIn('slug', $pujas)->pluck('id'));
-            $p->zones()->sync($zones->only($zs)->pluck('id'));
+            $p->zones()->sync(Zone::whereIn('name_en', $zs)->pluck('id'));
             if ($ok) {
                 Pandits::verify($p, null);
             }
@@ -85,10 +84,10 @@ class DemoSeeder extends Seeder
         $photo = 'lists/demo-list.jpg';
         Storage::disk('local')->put($photo, file_get_contents(database_path('seeders/demo-list.jpg')));
         foreach ([[0, 'griha-pravesh', 0], [3, 'satyanarayan-katha', null]] as [$who, $puja, $by]) {
-            ListUpload::create(['user_id' => $people[$who]->id, 'files' => [$photo], 'file_hash' => hash('sha256', $who.$puja), 'puja_id' => Puja::where('slug', $puja)->value('id'), 'puja_at' => now()->addDays(4), 'pandit_id' => $by === null ? null : $pandits[$by]->id, 'sla_due_at' => now()->addMinutes(25)]);
+            ListUpload::create(['user_id' => $people[$who]->id, 'files' => [$photo], 'file_hash' => hash('sha256', $who.$puja), 'puja_id' => Puja::where('slug', $puja)->value('id'), 'puja_at' => now(config('vkk.timezone'))->addDays(4)->setTime(11, 0), 'pandit_id' => $by === null ? null : $pandits[$by]->id, 'sla_due_at' => now()->addMinutes(25)]);
         }
 
-        Lead::create(['type' => 'booking', 'user_id' => $people[1]->id, 'puja_id' => Puja::where('slug', 'griha-pravesh')->value('id'), 'pandit_id' => $pandits[0]->id, 'preferred_at' => now()->addDays(9), 'area' => 'Gomti Nagar', 'details' => ['note' => 'New flat, about 25 guests.'], 'sla_due_at' => now()->addDay()]);
+        Lead::create(['type' => 'booking', 'user_id' => $people[1]->id, 'puja_id' => Puja::where('slug', 'griha-pravesh')->value('id'), 'pandit_id' => $pandits[0]->id, 'preferred_at' => now(config('vkk.timezone'))->addDays(9)->setTime(9, 0), 'area' => 'Gomti Nagar', 'details' => ['note' => 'New flat, about 25 guests.'], 'sla_due_at' => now()->addDay()]);
         Lead::create(['type' => 'kundali', 'user_id' => $people[2]->id, 'details' => ['name' => 'Aarav Tiwari', 'birth_date' => '2024-08-14', 'birth_time' => '06:42', 'birth_place' => 'Lucknow'], 'sla_due_at' => now()->addDay()]);
         $t = Ticket::create(['user_id' => $people[3]->id, 'number' => 'T-DEMO001', 'category' => 'order', 'subject' => 'Can my order come one slot earlier?']);
         $t->messages()->create(['author' => 'user', 'body' => 'Can my order come one slot earlier? Pandit ji is coming at 9.']);

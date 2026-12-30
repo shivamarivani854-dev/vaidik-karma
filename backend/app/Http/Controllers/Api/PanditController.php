@@ -230,7 +230,9 @@ class PanditController extends ApiController
             'pending' => (int) ($w?->pending ?? 0), 'held' => (int) ($w?->held ?? 0), 'available' => (int) ($w?->available ?? 0), 'lifetime_earned' => (int) ($w?->lifetime_earned ?? 0), 'lifetime_spent' => (int) ($w?->lifetime_spent ?? 0),
             'benefit_year_paise' => Points::benefitThisYear($p), 'benefit_limit_paise' => Rules::get('benefit_limit_paise'),
             // Rows that only move points between buckets are shown once, as the points becoming available.
-            'entries' => $p->ledger()->with('order:id,public_no')->whereNotIn('entry_type', ['hold', 'unhold'])->where(fn ($q) => $q->where('entry_type', '!=', 'release')->orWhere('bucket', 'available'))->latest('id')->limit(100)->get()
+            'entries' => $p->ledger()->with('order:id,public_no')->whereNotIn('entry_type', ['hold', 'unhold'])
+                // Once an order's points are ready, its waiting row has done its job.
+                ->where(fn ($q) => $q->where('entry_type', '!=', 'earn')->orWhereNotIn('order_id', $p->ledger()->where('entry_type', 'release')->select('order_id')))->where(fn ($q) => $q->where('entry_type', '!=', 'release')->orWhere('bucket', 'available'))->latest('id')->limit(100)->get()
                 ->map(fn ($e) => ['id' => $e->id, 'type' => $e->entry_type, 'points' => (int) $e->points, 'bucket' => $e->bucket, 'order' => $e->order?->public_no, 'reason' => $e->reason, 'at' => $e->created_at->toIso8601String()]),
         ]);
     }

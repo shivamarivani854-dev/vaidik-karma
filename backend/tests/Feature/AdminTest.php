@@ -17,10 +17,13 @@ use App\Filament\Admin\Resources\Pages\ManageTicket;
 use App\Filament\Admin\Resources\Pages\ViewOrder;
 use App\Filament\Admin\Resources\Pages\WorkQuote;
 use App\Filament\Admin\Resources\Relations\OrderItems;
+use App\Filament\Admin\Resources\SettlementResource;
 use App\Filament\Rider\Pages\Deliveries;
 use App\Models\Admin;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\CodSettlement;
+use App\Models\KitTemplate;
 use App\Models\Lead;
 use App\Models\ListUpload;
 use App\Models\Order;
@@ -30,6 +33,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Refund;
 use App\Models\StockLevel;
+use App\Models\StockMovement;
 use App\Models\Ticket;
 use Database\Seeders\DemoSeeder;
 use Filament\Facades\Filament;
@@ -157,14 +161,14 @@ test('products are created with prices in rupees, and never above MRP', function
     $v = ProductVariant::where('sku', 'SHAMI-1')->first();
     expect($v->price_paise)->toBe(2550)->and($v->product->gst_rate_bp)->toBe(500)->and($v->stock)->not->toBeNull();
     livewire(ManageProduct::class)->mountTableAction('edit', Product::first())->assertOk();
-    livewire(ManageKit::class)->mountTableAction('edit', App\Models\KitTemplate::first())->assertOk();
+    livewire(ManageKit::class)->mountTableAction('edit', KitTemplate::first())->assertOk();
 });
 
 test('stock, requests and tickets can be updated', function () {
     staff('ops_manager');
     $s = StockLevel::where('availability_mode', 'stocked')->first();
     livewire(ManageStock::class)->callTableAction('adjust', $s, ['type' => 'wastage', 'qty' => 3, 'note' => 'Broken']);
-    expect($s->refresh()->on_hand)->toBe(StockLevel::whereKey($s->id)->value('on_hand'))->and(App\Models\StockMovement::where('type', 'wastage')->value('qty'))->toBe(-3);
+    expect($s->refresh()->on_hand)->toBe(StockLevel::whereKey($s->id)->value('on_hand'))->and(StockMovement::where('type', 'wastage')->value('qty'))->toBe(-3);
     $l = Lead::where('type', 'kundali')->first();
     livewire(ManageLead::class)->callTableAction('open', $l, ['status' => 'contacted', 'outcome' => 'Called, chart shared']);
     expect($l->refresh()->status)->toBe('contacted');
@@ -178,7 +182,7 @@ test('changing a rule needs a reason and makes a new version', function () {
     $page = livewire(BusinessRules::class)->assertOk()->fillForm(['discount_rate_bp' => 12]);
     $page->call('save')->assertHasFormErrors(['reason']);
     $page->fillForm(['reason' => 'Sawan offer'])->call('save')->assertHasNoFormErrors();
-    expect(Rules::get('discount_rate_bp'))->toBe(1200)->and(Rules::get('cod_limit_paise'))->toBe(200000)->and(App\Models\AuditLog::latest('id')->value('reason'))->toBe('Sawan offer');
+    expect(Rules::get('discount_rate_bp'))->toBe(1200)->and(Rules::get('cod_limit_paise'))->toBe(200000)->and(AuditLog::latest('id')->value('reason'))->toBe('Sawan offer');
 });
 
 test('a rider delivers with the code, collects cash and hands it over', function () {
@@ -191,10 +195,10 @@ test('a rider delivers with the code, collects cash and hands it over', function
     livewire(Deliveries::class)->callAction('deliver', ['otp' => $d->otp_encrypted, 'method' => 'cash'], ['id' => $d->id])->assertHasNoErrors();
     expect($o->refresh()->status)->toBe(S::Delivered)->and((int) $d->refresh()->cod_collected_paise)->toBe((int) $o->total_paise);
 
-    $due = App\Filament\Admin\Resources\SettlementResource::due($r->id)->sum('cod_collected_paise');
+    $due = SettlementResource::due($r->id)->sum('cod_collected_paise');
     staff('delivery_manager');
     livewire(ManageSettlement::class)->callAction('create', ['rider_id' => $r->id, 'received_paise' => $due / 100 - 10, 'note' => '₹10 short'])->assertHasNoErrors();
-    expect((int) CodSettlement::first()->variance_paise)->toBe(-1000)->and(App\Filament\Admin\Resources\SettlementResource::due($r->id)->count())->toBe(0);
+    expect((int) CodSettlement::first()->variance_paise)->toBe(-1000)->and(SettlementResource::due($r->id)->count())->toBe(0);
 });
 
 test('a rider cannot touch another rider’s delivery', function () {
