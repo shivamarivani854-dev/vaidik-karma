@@ -18,12 +18,12 @@ return [
 
     // Shown in the app and on invoices. Fill these in before launch.
     'company' => [
-        'legal_name' => env('VKK_LEGAL_NAME', 'Legal name to be added'),
-        'address' => env('VKK_ADDRESS', 'Registered address to be added'),
+        'legal_name' => env('VKK_LEGAL_NAME') ?: 'Legal name to be added',
+        'address' => env('VKK_ADDRESS') ?: 'Registered address to be added',
         'gstin' => env('VKK_GSTIN'),
         'fssai' => env('VKK_FSSAI'),
         'support_phone' => env('VKK_SUPPORT_PHONE'),
         'support_email' => env('VKK_SUPPORT_EMAIL'),
-        'grievance_officer' => env('VKK_GRIEVANCE_OFFICER', 'To be appointed'),
+        'grievance_officer' => env('VKK_GRIEVANCE_OFFICER') ?: 'To be appointed',
     ],
 ];

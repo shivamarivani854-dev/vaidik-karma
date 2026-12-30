@@ -78,7 +78,8 @@ export default function Checkout() {
 
   const place = () => run(async () => {
     const r = await api<{ order: Order; payment: PaymentInfo | null }>('/orders', { method: 'POST', key: key.current, body: { ...body, expected_total_paise: p!.total_paise } });
-    qc.invalidateQueries();
+    // Refresh everything except this page's own price check: its cart or quote is now used up.
+    qc.invalidateQueries({ predicate: (x) => x.queryKey[0] !== 'preview' });
     if (router.canDismiss()) router.dismissAll();
     router.replace(r.payment ? `/pay/${r.order.id}` : `/order/${r.order.id}?fresh=1`);
   }, (e) => {

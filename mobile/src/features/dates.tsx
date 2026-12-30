@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { addDays, clock, dateKey, dayName, dayParts } from '@/lib/format';
 import { useT } from '@/lib/hooks';
@@ -26,8 +27,17 @@ export function DatePick({ value, onChange, days = 45, from = 0 }: { value: stri
 const TIMES = Array.from({ length: 35 }, (_, i) => [Math.floor(i / 2) + 5, (i % 2) * 30] as const);
 export function TimePick({ value, onChange }: { value: string | null; onChange: (t: string) => void }) {
   const { lang } = useT();
+  const strip = useRef<ScrollView>(null);
+  // Open at the chosen time, or at 8 in the morning.
+  useEffect(() => {
+    const i = TIMES.findIndex(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` === (value ?? '08:00'));
+    const id = setTimeout(() => strip.current?.scrollTo({ x: Math.max(0, i * 88 - 88), animated: false }), 50);
+    return () => clearTimeout(id);
+    // Only when it first appears, so the strip never jumps under a finger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
       {TIMES.map(([h, m]) => {
         const k = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
         const on = k === value;
