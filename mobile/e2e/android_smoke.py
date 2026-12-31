@@ -41,8 +41,18 @@ def find(what, wait=40, edit=False, last=False):
     sys.exit(f'Not found on screen: {what!r}. Seen: ' + ' | '.join(n['text'].strip() for n in nodes() if n['text'].strip())[:900])
 
 
+def keyboard_top():
+    """Where the keyboard starts, or None when it is closed."""
+    tops = re.findall(r'type=ime frame=\[\d+,(\d+)\]\[\d+,\d+\][^\n]*visible=true', adb('shell', 'dumpsys', 'window').decode('utf-8', 'ignore'))
+    return min(map(int, tops)) if tops else None
+
+
 def tap(what, **k):
     n = find(what, **k)
+    top = keyboard_top()
+    if top and n['y'] >= top:
+        shot('covered')
+        sys.exit(f"{what!r} is covered by the keyboard (it is at {n['y']}, the keyboard starts at {top})")
     adb('shell', 'input', 'tap', str(n['x']), str(n['y']))
     print('tapped', what, flush=True)
     time.sleep(1.5)
@@ -60,6 +70,7 @@ def swipe():
 
 
 adb('install', '-r', sys.argv[1])
+adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
 adb('logcat', '-c')
 adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1')
 find('192.168', wait=90); shot('connect')
@@ -70,7 +81,11 @@ tap('English', wait=60); shot('welcome')
 tap('I need samagri'); find('Which puja is it?'); time.sleep(2); shot('home')
 tap('Satyanarayan Katha'); find('Samagri list'); shot('kit')
 tap('Add kit to cart'); find('Mobile number'); shot('login')
-write('9999900001'); tap('Get a code', last=True); find('6-digit code'); shot('code')
+write('9999900001')
+print('Keyboard starts at', keyboard_top(), flush=True)
+if keyboard_top() is None:
+    sys.exit('The keyboard did not open, so this run cannot show whether it covers the button.')
+tap('Get a code', last=True); find('6-digit code'); shot('code')
 write('123456'); find('Pandit discount', wait=60); shot('cart')
 tap('Next: delivery'); find('When does the puja begin?'); shot('checkout')
 tap('Tomorrow'); time.sleep(1); shot('time')

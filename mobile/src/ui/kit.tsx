@@ -84,7 +84,8 @@ export function Bar({ title, right, back = true, sub }: { title: string; right?:
 export function Screen({ title, sub, right, back, header, footer, children, refresh, scroller, pad = true, bg = 'bg-paan-wash' }: PropsWithChildren<{ scroller?: Ref<ComponentRef<typeof ScrollView>>; title?: string; sub?: string; right?: ReactNode; back?: boolean; header?: ReactNode; footer?: ReactNode; refresh?: { busy: boolean; go: () => void }; pad?: boolean; bg?: string }>) {
   const { bottom } = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className={`flex-1 ${bg}`}>
+    // Android 15 and later draw the app behind the keyboard, so both systems need this or the footer button is covered.
+    <KeyboardAvoidingView behavior="padding" className={`flex-1 ${bg}`}>
       {header ?? (title !== undefined ? <Bar title={title} sub={sub} right={right} back={back} /> : null)}
       <ScrollView ref={scroller} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 + (footer ? 0 : bottom) }}
         refreshControl={refresh ? <RefreshControl refreshing={refresh.busy} onRefresh={refresh.go} tintColor={colors.paan.DEFAULT} colors={[colors.paan.DEFAULT]} /> : undefined}>
@@ -234,6 +235,7 @@ export function Sheet({ open, onClose, title, children }: PropsWithChildren<{ op
   const { t } = useT();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
       <Pressable className="flex-1 bg-black/50" onPress={onClose} accessibilityLabel={t('Close', 'बंद करें')} />
       <View className="max-h-[85%] w-full max-w-[640px] self-center rounded-t-2xl bg-paper px-4 pt-3" style={{ paddingBottom: bottom + 16 }}>
         <View className="flex-row items-center justify-between">
@@ -242,6 +244,7 @@ export function Sheet({ open, onClose, title, children }: PropsWithChildren<{ op
         </View>
         <ScrollView keyboardShouldPersistTaps="handled"><View className="gap-3 pb-2 pt-1">{children}</View></ScrollView>
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
