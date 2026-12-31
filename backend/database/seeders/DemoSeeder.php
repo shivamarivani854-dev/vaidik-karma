@@ -108,13 +108,15 @@ class DemoSeeder extends Seeder
         }
         $address = $u->addresses()->first();
         for ($day = 1 + $n % 2; ; $day++) {
-            $date = now(config('vkk.timezone'))->addDays($day)->toDateString();
-            $slot = collect(Slots::forDay($address->zone, $date, null, true))->where('available', true)->values()->get($n % 3);
+            $puja6pm = now(config('vkk.timezone'))->addDays($day)->setTime(18, 0);
+            $date = $puja6pm->toDateString();
+            // Only times that suit the puja, so this works at any hour of the day.
+            $slot = collect(Slots::forDay($address->zone, $date, $puja6pm, true))->where('available', true)->values()->get($n % 3);
             if ($slot) {
                 break;
             }
         }
-        $in = ['address_id' => $address->public_id, 'slot_id' => $slot['id'], 'slot_date' => $date, 'puja_at' => now(config('vkk.timezone'))->addDays($day)->setTime(18, 0)->toIso8601String(), 'payment_method' => $pay];
+        $in = ['address_id' => $address->public_id, 'slot_id' => $slot['id'], 'slot_date' => $date, 'puja_at' => $puja6pm->toIso8601String(), 'payment_method' => $pay];
         $c = new Checkout($u, $cart->refresh(), $in);
         if (! $c->codAllowed) {
             $in['payment_method'] = 'online';

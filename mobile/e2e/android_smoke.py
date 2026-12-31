@@ -72,13 +72,18 @@ tap('Satyanarayan Katha'); find('Samagri list'); shot('kit')
 tap('Add kit to cart'); find('Mobile number'); shot('login')
 write('9999900001'); tap('Get a code', last=True); find('6-digit code'); shot('code')
 write('123456'); find('Pandit discount', wait=60); shot('cart')
-tap('Next: delivery'); find('Which puja' if False else 'When does the puja begin?'); shot('checkout')
+tap('Next: delivery'); find('When does the puja begin?'); shot('checkout')
 tap('Tomorrow'); time.sleep(1); shot('time')
-for _ in range(3):
-    if any(re.search(r'\b8:30 am|\b9 am', n['text']) for n in nodes()):
+# Slide the row of times until 6 pm shows. An evening puja has free delivery times whatever hour this test runs at.
+swipe()
+for _ in range(12):
+    row = [n for n in nodes() if re.search(r'\b\d{1,2}(:30)? [ap]m\b', n['text']) and '–' not in n['text']]
+    if any(re.search(r'\b6 pm', n['text']) for n in row):
         break
-    swipe()
-tap('9 am'); time.sleep(3); shot('slot')
+    y = str(row[0]['y']) if row else '1200'
+    adb('shell', 'input', 'swipe', '900', y, '250', y, '250')
+    time.sleep(1)
+tap('6 pm'); time.sleep(3); shot('slot')
 for _ in range(8):
     if any('Pay ₹' in n['text'] for n in nodes()):
         break
