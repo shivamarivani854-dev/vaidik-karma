@@ -17,10 +17,20 @@ You need PHP 8.3 or newer (with the `gd`, `intl`, `zip` and `pdo_sqlite` extensi
 ```bash
 cd backend
 composer setup
-php artisan serve --host=0.0.0.0
+php artisan vkk:serve
 ```
 
-**2. App**, in a second terminal
+**2. App on an Android phone, with the test APK**
+
+Download `vaidik-karma-test` from the latest "Test APK" run under Actions, and install it. Then start the backend with:
+
+```bash
+php artisan vkk:serve
+```
+
+It shows the address to type into the app. The phone and computer must be on the same Wi-Fi.
+
+**Or run the app from source**, in a second terminal
 
 ```bash
 cd mobile

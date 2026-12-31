@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Bell, FileText, Globe, IdCard, LifeBuoy, LogOut, MapPin, Phone, Repeat, ShieldCheck, ShoppingBag, Sparkles, User as UserIcon } from 'lucide-react-native';
+import { Bell, FileText, Globe, IdCard, LifeBuoy, LogOut, MapPin, Phone, Repeat, Server, ShieldCheck, ShoppingBag, Sparkles, User as UserIcon } from 'lucide-react-native';
 import { View } from 'react-native';
-import { api } from '@/lib/api';
+import { api, TEST_BUILD } from '@/lib/api';
 import { phone } from '@/lib/format';
 import { useT } from '@/lib/hooks';
 import { useSession } from '@/lib/session';
@@ -11,7 +11,7 @@ import { Button, Panel, Row, Screen, T } from '@/ui/kit';
 /** One account page for both modes. The switch between customer and Pandit lives here. */
 export function Account() {
   const { t, lang } = useT();
-  const { user, mode, set, signOut } = useSession();
+  const { user, mode, set, signOut, server } = useSession();
   const qc = useQueryClient();
   const pandit = mode === 'pandit';
   const go = (p: string) => () => router.push(p as never);
@@ -42,6 +42,7 @@ export function Account() {
       <Panel className="py-1">
         <Row icon={LifeBuoy} title={t('Help and complaints', 'मदद और शिकायत')} onPress={go('/help')} />
         <Row icon={ShieldCheck} title={t('Privacy and my data', 'गोपनीयता और मेरा डेटा')} onPress={needs('/privacy')} />
+        {TEST_BUILD ? <Row icon={Server} title={t('Computer it is connected to', 'किस कंप्यूटर से जुड़ा है')} sub={server} onPress={async () => { await signOut(); qc.clear(); set({ server: null }); }} /> : null}
         <Row icon={FileText} title={t('Terms and company details', 'नियम और कंपनी की जानकारी')} onPress={go('/legal')} last={!user} />
         {user ? <Row icon={LogOut} title={t('Log out', 'लॉग आउट')} onPress={leave} last /> : null}
       </Panel>

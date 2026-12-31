@@ -3,8 +3,11 @@ import { Platform } from 'react-native';
 import { useSession } from './session';
 
 const host = Constants.expoConfig?.hostUri?.split(':')[0];
+/** The test APK asks for the address of the computer that runs the backend. The real app never does. */
+export const TEST_BUILD = process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 /** In development the backend is on the same computer as Expo. In a release build set EXPO_PUBLIC_API_URL. */
-export const API = (process.env.EXPO_PUBLIC_API_URL ?? `http://${Platform.OS === 'web' ? 'localhost' : (host ?? 'localhost')}:8000`).replace(/\/$/, '') + '/api/v1';
+const HOME = process.env.EXPO_PUBLIC_API_URL ?? `http://${Platform.OS === 'web' ? 'localhost' : (host ?? 'localhost')}:8000`;
+export const apiRoot = (server = TEST_BUILD ? useSession.getState().server : null) => (server ?? HOME).replace(/\/$/, '') + '/api/v1';
 export const VERSION = Constants.expoConfig?.version ?? '0.1.0';
 
 export class ApiError extends Error {
@@ -19,7 +22,7 @@ export async function api<T = unknown>(path: string, { method = 'GET', body, for
   const { token, lang, mode, deviceId } = useSession.getState();
   let res: Response;
   try {
-    res = await fetch(API + path, {
+    res = await fetch(apiRoot() + path, {
       method,
       headers: {
         Accept: 'application/json', 'Accept-Language': lang, 'X-App-Version': VERSION, 'X-Platform': Platform.OS, 'X-Device-Id': deviceId, 'X-App-Mode': mode,
@@ -28,6 +31,7 @@ export async function api<T = unknown>(path: string, { method = 'GET', body, for
       body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
     });
   } catch {
+    if (TEST_BUILD) throw new ApiError('OFFLINE', lang === 'hi' ? 'आपके कंप्यूटर से संपर्क नहीं हो रहा। देखें कि बैकएंड चालू है और दोनों एक ही Wi-Fi पर हैं।' : 'Cannot reach your computer. Check that the backend is running and both are on the same Wi-Fi.', 0);
     throw new ApiError('OFFLINE', lang === 'hi' ? 'इंटरनेट नहीं मिल रहा। जाँचकर फिर कोशिश करें।' : 'No internet connection. Check it and try again.', 0);
   }
   const data = await res.json().catch(() => ({}));

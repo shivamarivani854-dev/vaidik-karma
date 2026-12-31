@@ -41,3 +41,15 @@ Artisan::command('vkk:make-admin {email} {name} {--role=super_admin}', function 
     Admin::updateOrCreate(['email' => $email], ['name' => $name, 'password' => $password])->syncRoles([$this->option('role')]);
     $this->info("{$email} can now sign in.");
 })->purpose('Create or reset a staff login');
+
+Artisan::command('vkk:serve {--port=8000}', function () {
+    // The address other devices on the same Wi-Fi can use. Nothing is sent: it only asks which network card would be used.
+    $s = @stream_socket_client('udp://192.0.2.1:53');
+    $ip = $s ? strtok((string) stream_socket_get_name($s, false), ':') : null;
+    $port = $this->option('port');
+    $this->newLine();
+    $this->info('Admin on this computer:  http://localhost:'.$port.'/admin');
+    $this->info('Address for the phone:   '.($ip ? $ip.($port === '8000' ? '' : ':'.$port) : 'not found, look up the IP address of this computer'));
+    $this->newLine();
+    $this->call('serve', ['--host' => '0.0.0.0', '--port' => $port]);
+})->purpose('Start the backend so a phone on the same Wi-Fi can use it');

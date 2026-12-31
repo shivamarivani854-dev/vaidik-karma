@@ -9,10 +9,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { VERSION } from '@/lib/api';
+import { TEST_BUILD, VERSION } from '@/lib/api';
 import { useConfig, useGet, useT } from '@/lib/hooks';
 import { useSession } from '@/lib/session';
 import type { User } from '@/lib/types';
+import { Connect } from '@/features/connect';
 import { Empty, Toast } from '@/ui/kit';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -24,6 +25,11 @@ const older = (a: string, b: string) => {
 };
 
 function App() {
+  const server = useSession((s) => s.server);
+  return TEST_BUILD && !server ? <><StatusBar style="light" /><Connect /><Toast /></> : <Main />;
+}
+
+function Main() {
   const mode = useSession((s) => s.mode);
   const min = useConfig()?.min_version;
   const { t } = useT();

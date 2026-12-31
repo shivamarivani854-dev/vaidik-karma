@@ -93,7 +93,9 @@ test('the share page has a WhatsApp preview and leads to the app', function () {
     $p = pandit();
     $l = $p->lists()->create(['code' => 'KATHA2', 'title' => 'सत्यनारायण कथा']);
     $l->items()->create(['variant_id' => variantId(), 'qty' => 2]);
-    $this->get('/l/KATHA2')->assertOk()->assertSee('og:title', false)->assertSee('सत्यनारायण कथा')->assertSee('/list/KATHA2');
+    $this->get('/l/KATHA2')->assertOk()->assertSee('og:title', false)->assertSee('सत्यनारायण कथा')->assertSee('/list/KATHA2')->assertSee('http-equiv', false);
+    // From a phone on the same Wi-Fi it opens the app, not the phone's own localhost.
+    $this->get('http://192.168.1.5:8000/l/KATHA2')->assertSee('vaidikkarma://list/KATHA2')->assertDontSee('http-equiv', false);
 });
 
 test('an account with an open order cannot be deleted yet', function () {

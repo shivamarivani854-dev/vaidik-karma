@@ -10,7 +10,7 @@ export type Mode = 'customer' | 'pandit';
 export type Pending = { path: string; method: 'POST' | 'PUT'; body: unknown; then: string };
 
 type Session = {
-  ready: boolean; token: string | null; user: User | null; lang: 'hi' | 'en'; mode: Mode; welcomed: boolean; deviceId: string; pending: Pending | null; recent: string[];
+  ready: boolean; token: string | null; user: User | null; lang: 'hi' | 'en'; mode: Mode; welcomed: boolean; deviceId: string; pending: Pending | null; recent: string[]; server: string | null;
   set: (s: Partial<Session>) => void;
   signIn: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
@@ -34,7 +34,7 @@ export const uuid = () =>
 export const useSession = create<Session>()(
   persist(
     (set) => ({
-      ready: false, token: null, user: null, lang: 'hi', mode: 'customer', welcomed: false, deviceId: uuid(), pending: null, recent: [],
+      ready: false, token: null, user: null, lang: 'hi', mode: 'customer', welcomed: false, deviceId: uuid(), pending: null, recent: [], server: null,
       set: (s) => set(s),
       signIn: async (token, user) => {
         await saveToken(token);
@@ -48,7 +48,7 @@ export const useSession = create<Session>()(
     {
       name: 'vk_session',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ user, lang, mode, welcomed, deviceId, recent }) => ({ user, lang, mode, welcomed, deviceId, recent }),
+      partialize: ({ user, lang, mode, welcomed, deviceId, recent, server }) => ({ user, lang, mode, welcomed, deviceId, recent, server }),
       onRehydrateStorage: () => () => {
         readToken()
           .catch(() => null)

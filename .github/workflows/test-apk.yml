@@ -1,0 +1,71 @@
+name: Test APK
+# Builds an installable APK that connects to a backend on your own computer, and tries it on an emulator.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/test-apk.yml']
+concurrency: { group: test-apk, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { EXPO_PUBLIC_TEST_BUILD: '1' }
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+        working-directory: mobile/android
+      - name: Make a smaller copy for real phones
+        run: |
+          tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp android/app/build/outputs/apk/release/app-release.apk emulator.apk
+          cp emulator.apk slim.apk
+          zip -qd slim.apk 'lib/x86_64/*'
+          $tools/zipalign -f -P 16 4 slim.apk vaidik-karma-test.apk
+          $tools/apksigner sign --ks android/app/debug.keystore --ks-pass pass:android --key-pass pass:android vaidik-karma-test.apk
+          $tools/apksigner verify vaidik-karma-test.apk
+          ls -lh *.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: vaidik-karma-test, path: mobile/vaidik-karma-test.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: emulator-apk, path: mobile/emulator.apk, retention-days: 1 }
+  try-it:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emulator-apk }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'gd, intl, zip, pdo_sqlite' }
+      - name: Start the backend
+        working-directory: backend
+        run: |
+          composer setup --no-interaction
+          nohup php artisan vkk:serve > /tmp/serve.log 2>&1 &
+          sleep 5; curl -sf localhost:8000/api/v1/config > /dev/null
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { OUT: screens }
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 mobile/e2e/android_smoke.py emulator.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: emulator-screens, path: screens }
